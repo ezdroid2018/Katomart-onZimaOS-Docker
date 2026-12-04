@@ -36,17 +36,34 @@ async function run(){
  assert(await p.evaluate(async()=>Array.isArray(await window.electron.getCourses())))
  console.log('courses OK')
  {
-  const click=text=>p.getByText(text,{exact:true}).first().click()
+  const click=async text=>{
+   console.log('tela',text)
+   const skip=p.getByText('Pular',{exact:true}).first()
+   if(await skip.isVisible())await skip.click()
+   await p.getByText(text,{exact:true}).first().click()
+  }
   await click('Downloaders')
-  await p.getByText(/Nenhuma tarefa recente/).waitFor()
-  await click('Atualizar resumo')
-  await p.getByText(/Nenhuma tarefa ativa/).waitFor()
-  console.log('download summary OK')
-  await click('← Voltar ao painel')
+  await p.getByText('Mídia extra',{exact:true}).first().waitFor()
+  const tour=p.getByText('Pular',{exact:true}).first()
+  await tour.waitFor({timeout:12000}).catch(()=>{})
+  if(await tour.isVisible())await tour.click()
+  const count=await p.evaluate(async()=> (await window.electron.downloader.listSources()).length)
+  assert(count>0)
+  console.log('catalog',count)
+  await click('Mídia extra')
+  await p.waitForFunction(()=>[...document.querySelectorAll('input')].some(x=>x.value==='/home/kato/Downloads'))
+  await p.locator('textarea').first().fill('https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4')
+  await p.evaluate(()=>{window.electron.downloader.onExtraProgress((_,e)=>{if(e.kind==='done')window.ktDone=e.status})})
+  await click('Baixar mídia')
+  await p.waitForFunction(()=>window.ktDone,null,{timeout:90000})
+  assert.equal(await p.evaluate(()=>window.ktDone),'completed')
+  const hash=execFileSync('docker',['exec','kt-lab','sha256sum','/home/kato/Downloads/flower.mp4'],{encoding:'utf8'}).split(' ')[0]
+  assert.equal(hash,'0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451')
+  console.log('native download and hash OK')
   await click('Navegação de Extração')
-  await p.getByText(/janela nativa/).waitFor()
+  await p.locator('webview').waitFor({state:'attached'})
+  assert.match(await p.locator('webview').evaluate(x=>getComputedStyle(x,'::before').content),/janela nativa/)
   console.log('extraction notice OK')
-  await click('← Voltar ao painel')
   await click('Meus Cursos')
   await click('Importar meu primeiro curso')
   await click('Escolher Pasta')
@@ -70,7 +87,34 @@ async function run(){
   })
   assert(pos>=20)
   console.log('MP4 OK',pos)
+  const checks=await p.evaluate(async()=>{
+   const e=window.electron,id=()=>crypto.randomUUID(),deck=id(),title='Exemplo'
+   const d=await e.createDeck({id:deck,title,course_id:null})
+   const card=await e.addFlashcard({id:id(),deck_id:deck,front:'A',back:'B'})
+   const bank=await e.questionBank.create({title})
+   const task=await e.planner.createTask({title,date:new Date().toISOString().slice(0,10),type:'manual'})
+   const map=await e.invoke('db:createMindMap',{id:id(),title,nodes:[],connections:[],frames:[],texts:[],strokes:[],
+    created_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+   const book=await e.invoke('db:createNotebook',{id:id(),title})
+   return [d.success,card.success,(await e.getFlashcardsByDeck(deck))[0].front==='A',!!bank.id,task.success,map.success,book.success]
+  })
+  assert(checks.every(Boolean),JSON.stringify(checks))
+  console.log('study commands OK')
+  const builder=await p.evaluate(async()=>{
+   const e=window.electron.customMaterial
+   const course=await e.createCourse({title:'Curso de teste'})
+   if(!course.success)return {blocked:course.error}
+   const module=await e.addModule({courseId:course.courseId,title:'Introdução'})
+   const lesson=await e.addLesson({moduleId:module.moduleId,title:'Primeira aula'})
+   const edit=await e.renameLesson({lessonId:lesson.lessonId,title:'Revisão'})
+   return {ok:!!(module.success&&lesson.success&&edit.success)}
+  })
+  console.log('builder',builder)
+  assert(builder.ok||/LIMIT_REACHED|FEATURE_LOCKED/.test(builder.blocked))
  }
+ }catch(error){
+  if(guest)console.error('estado',new URL(p.url()).pathname,(await p.locator('nav a').allTextContents()).slice(0,6))
+  throw error
  }finally{
  if(guest){
    const headers={Origin:origin,'X-KT-Key':key}

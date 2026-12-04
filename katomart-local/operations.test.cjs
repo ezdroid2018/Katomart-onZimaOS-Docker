@@ -1,0 +1,30 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {register,dispatcher}=require('./operations.cjs')
+const rules=new Map([['invoke',()=>false]])
+register(rules,v=>typeof v==='string'&&/^[\w-]+$/.test(v))
+test('não há acesso genérico a IPC ou arquivos',()=>{
+ assert(!rules.get('invoke')(['fs:readFile','/etc/passwd']))
+ assert(!rules.get('invoke')(['db:createNotebook',{path:'/tmp'}]))
+ assert(!rules.get('planner.createTask')([JSON.parse('{"__proto__":{}}')]))
+ assert(!rules.get('downloader.setConfig')([null,{ffmpeg_path:'/outro'}]))
+})
+test('mídia direta exige destino fixo e origem permitida',()=>{
+ const accept=rules.get('downloader.extraStart')
+ const base={origin:'downloaders',destDir:'/home/kato/Downloads',config:{},fields:[],
+   urls:['https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4']}
+ assert(accept([base]))
+ for(const change of [{destDir:'/tmp'},{urls:['file:///tmp/a.mp4']},{fields:[{name:'header'}]},
+   {urls:['https://127.0.0.1/a.mp4']},{config:{js_runtime_path:'other'}}])assert(!accept([{...base,...change}]))
+})
+test('tarefa exige catálogo da mesma conta e usa o registro do Katomart',async()=>{
+ const course={id:'c1',name:'Exemplo'}
+ const dispatch=dispatcher(async(n,a)=>n==='downloader.listCourses'?{success:true,courses:[course]}:a[2])
+ const start=account=>dispatch('downloader.startJob',['abc',account,[{id:'c1',name:'alterado'}],false])
+ assert.equal((await start('one')).success,false)
+ await dispatch('downloader.listCourses',['abc','one'])
+ assert.deepEqual(await start('one'),[course])
+ assert.equal((await start('two')).success,false)
+ await dispatch('logout',[])
+ assert.equal((await start('one')).success,false)
+})

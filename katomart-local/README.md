@@ -27,9 +27,36 @@ A construção confere o SHA-256 do AppImage e altera apenas o ponto de entrada 
 
 No painel, escolha Meus Cursos, Disco local, Escolher Pasta. Clique em Estudo de luz na lista Pastas do Docker, confirme a prévia e clique em Importar. Abra Amanhecer. O exemplo é silencioso e dura 30 segundos. A importação conta para os limites do plano. A pasta cursos é montada somente para leitura. Use a estrutura do exemplo, com uma pasta por curso, módulos numerados e um MP4 H.264 por aula. Use letras ASCII, números, espaço, ponto, hífen ou sublinhado no nome do curso. Mantenha os arquivos no lugar após a importação. O navegador não acessa outras pastas do Windows ou do dispositivo cliente.
 
-O seletor usa xdotool somente dentro do contêiner para confirmar a pasta no diálogo GTK original em inglês. Mudanças de idioma ou geometria podem impedir a seleção. O adaptador exige aprovação da aula pelo Katomart e encaminha pedidos de vídeo ao serviço interno na porta 47100. As preferências do player têm duração da página.
+O seletor usa xdotool somente dentro do contêiner para confirmar a pasta no diálogo GTK original em inglês. Mudanças de idioma ou geometria podem impedir a seleção. O adaptador exige aprovação da aula pelo Katomart e encaminha pedidos de vídeo ao serviço interno na porta 47100. As preferências comuns do player ficam no navegador.
 
-Downloaders mostra uma página do adaptador com a contagem de tarefas recentes (até 50) e o progresso da tarefa ativa, se houver. A atualização é manual. A Navegação de Extração apresenta uma explicação da dependência do desktop. Iniciar downloads, conectar plataformas, capturar dados, acessar mídia fora da pasta montada e receber eventos em tempo real continuam indisponíveis. Algumas telas e botões podem falhar. Não use como única cópia de dados.
+## Downloaders
+
+A página é a da distribuição original. Para testar, abra Mídia extra, aguarde o destino `/home/kato/Downloads`, cole o [MP4 público de exemplo da MDN](https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4) e clique em Baixar mídia. O adaptador repassa os eventos de progresso consultando o renderizador periodicamente. Não transmite registros brutos.
+
+Por padrão, o resultado fica no volume persistente do perfil. No PowerShell, copie o exemplo para a pasta Downloads do Windows com
+
+```powershell
+docker cp kt-original-local-app-1:/home/kato/Downloads/flower.mp4 "$HOME/Downloads/flower.mp4"
+```
+
+Para guardar os downloads diretamente no host, crie uma pasta exclusiva, vazia e gravável pelo UID 1000. Dentro de katomart-local, crie um arquivo privado `compose.override.yaml` com o caminho absoluto escolhido. Execute `docker compose up -d` nessa pasta, sem a opção `-f`. O novo volume oculta arquivos preexistentes na pasta Downloads interna. Copie-os antes da mudança. Exemplo para um servidor Linux
+
+```yaml
+services:
+  app:
+    volumes:
+      - type: bind
+        source: /DATA/KatomartDownloads
+        target: /home/kato/Downloads
+        bind:
+          create_host_path: false
+```
+
+Para mídia avulsa, a variável `KT_MEDIA_HOSTS` aceita nomes exatos de servidores HTTPS confiáveis, separados por vírgula. O padrão autoriza apenas o exemplo MDN. São aceitos MP4, WebM, MP3, M4A e OGG públicos, sem parâmetros, credenciais ou cabeçalhos adicionais. A lista valida o endereço inicial. O motor nativo gerencia redirecionamentos. Use apenas servidores e arquivos em que confia.
+
+Para cursos, o catálogo, a árvore, a fila e os limites do plano vêm do Katomart. O adaptador aceita usuário e senha somente se o motor declarar esses campos. A autenticação, o armazenamento da conta e as políticas da plataforma continuam a cargo do Katomart. Não há importação de sessões. A leitura do catálogo não comprova o acesso aos cursos. Não foram testados login, download de curso privado, pausa ou agendamento com contas reais.
+
+A Navegação de Extração depende de um componente nativo ausente na página comum. Janelas externas, serviços de nuvem, IA, backups e seletores de arquivos adicionais ainda não têm compatibilidade completa. Não use como única cópia de dados.
 
 ## Atualização local
 

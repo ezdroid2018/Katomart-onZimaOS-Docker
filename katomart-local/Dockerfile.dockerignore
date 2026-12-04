@@ -4,3 +4,5 @@
 !katomart-local/pack.py
 !katomart-local/adapter.cjs
 !katomart-local/server.cjs
+!katomart-local/operations.cjs
+!katomart-local/events.cjs

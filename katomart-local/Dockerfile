@@ -20,6 +20,7 @@ COPY --from=pack /app /opt/kato
 RUN apt-get update && apt-get install -y --no-install-recommends xdotool && rm -rf /var/lib/apt/lists/*
 COPY katomart-local/adapter.cjs /opt/adapter.cjs
 COPY katomart-local/server.cjs /opt/server.cjs
+COPY katomart-local/operations.cjs katomart-local/events.cjs /opt/
 ENV APPDIR=/opt/kato XDG_RUNTIME_DIR=/tmp/kato LANG=C.UTF-8
 USER kato
 WORKDIR /home/kato

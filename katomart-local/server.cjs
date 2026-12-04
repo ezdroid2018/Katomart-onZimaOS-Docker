@@ -53,7 +53,7 @@ for(const n of ['scanCoursePreview','importCourseLocal']) rules.set(n,a=>{
   safeTree(a[0])
   return true
 })
-const mediaPath=p=>typeof p==='string' && p.startsWith('/cursos/') && /\.mp4$/i.test(p) &&
+const mediaPath=p=>typeof p==='string' && (p.startsWith('/cursos/')||p.startsWith('/home/kato/Downloads/')) && /\.mp4$/i.test(p) &&
   fs.realpathSync(p)===p && fs.statSync(p).isFile()
 rules.set('getMediaUrl',a=>a.length===1&&mediaPath(a[0]))
 rules.set('cancelImport',noArgs)
@@ -90,14 +90,14 @@ rules.set('login',a=>{
     (x.mfaCode===undefined || typeof x.mfaCode==='string' && x.mfaCode.length<=128) &&
     (x.rememberMfaDevice===undefined || x.rememberMfaDevice===false)
 })
-const preLogin = new Set(['getAppVersion','login','loginAnonymous','logout','checkAuth','getSiteFlags','getStorePlans'])
+const preLogin = new Set(['getAppVersion','login','loginAnonymous','logout','checkAuth','getSiteFlags','getStorePlans','getSystemLocale','getDistribution','getUpdateStatus','migrationGetState'])
 const pair = `<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Katomart · Acesso local</title><style>body{background:#101019;color:white;max-width:32rem;margin:10vh auto;padding:24px;font:17px/1.6 system-ui}code{overflow-wrap:anywhere;color:#d4baff}input,button{display:block;width:100%;padding:14px;box-sizing:border-box;font:inherit;border-radius:10px;border:0;margin:12px 0}button{background:#813ce2;color:white;cursor:pointer}small{color:#cecbd9}</style>
 <small>DOCKER LOCAL · ADAPTAÇÃO EXPERIMENTAL</small><h1>Conectar ao Katomart</h1>
 <p>No PowerShell, execute o comando abaixo. Cole o código gerado para esta execução do contêiner.</p>
 <code>docker exec kt-original-local-app-1 cat /tmp/kt-code</code>
 <form><label>Código local<input type=password required autocomplete=off></label><button>Conectar</button></form>
-<p role=status></p><small>O login do Katomart vem depois. Não digite sua senha aqui. Esta versão oferece acesso parcial ao painel e a cursos MP4 locais. Downloads e integrações de plataformas ainda não estão disponíveis.</small>
+<p role=status></p><small>O login do Katomart vem depois. Não digite sua senha aqui. Esta versão oferece acesso parcial ao painel e a cursos MP4 locais. Downloads e módulos de estudo em teste. Não há captura de navegação.</small>
 <script>
 document.querySelector("form").onsubmit=async e=>{
  e.preventDefault()
@@ -112,7 +112,7 @@ document.querySelector("form").onsubmit=async e=>{
 }
 </script></html>`
 
-function client(names){
+function client(names,listen){
  const k=sessionStorage.getItem('kt-code')
  if(!k){location.replace('/kt-pair');return}
  const api={}
@@ -123,15 +123,23 @@ function client(names){
    const response=await fetch('/kt-call',{method:'POST',headers:{'Content-Type':'application/json','X-KT-Key':k},
      body:JSON.stringify([name,args])})
    if(response.status===403){sessionStorage.removeItem('kt-code');location.replace('/kt-pair')}
+   if(!response.ok&&name.startsWith('downloader.')&&/Start|startJob|save|^downloader.set/.test(name)){
+    const detail=name==='downloader.extraStart'?'Use mídia pública HTTPS em um domínio autorizado em KT_MEDIA_HOSTS, sem cabeçalhos, e mantenha a pasta padrão.':
+     name==='downloader.saveAccount'?'O adaptador aceita apenas usuário e senha nos motores que oferecem esse método.':'Confira as opções e o acesso no aplicativo.'
+    return {success:false,error:'O adaptador recusou a operação ('+response.status+'). '+detail}
+   }
    if(!response.ok)throw Error('Integração local indisponível para '+name+' ('+response.status+').')
    return response.json()
   }
  }
  const pick=api.selectCourseFolder
+ api.getSystemLocale=async()=>navigator.language
  // UI preferences are separate from the desktop settings store.
+ const uiKey=name=>typeof name==='string'&&/^(?:player_[a-z_]+|theme|locale|language|tour[._:-][\w.-]+)$/.test(name)
  const prefs=new Map()
- api.getSetting=async name=>prefs.get(name)??null
+ api.getSetting=async name=>uiKey(name)?localStorage.getItem('kt.pref.'+name):prefs.get(name)??null
  api.saveSetting=async(name,value)=>{
+  if(uiKey(name)){localStorage.setItem('kt.pref.'+name,String(value));return {success:true}}
   if(!/player|volume|speed|subtitle|playback/i.test(name))return {success:false}
   prefs.set(name,value)
   return {success:true}
@@ -164,66 +172,46 @@ function client(names){
   })
   return path?pick(path):null
  }
- // Import returns its result via the original promise. Live progress events are unavailable.
- api.onImportProgress=()=>()=>{}
- api.customMaterial={onLinkProgress:()=>()=>{}}
+ listen(api)
+ api.getAllSettings=async()=>Object.fromEntries([...prefs,...Object.keys(localStorage)
+    .filter(k=>k.startsWith('kt.pref.')&&uiKey(k.slice(8))).map(k=>[k.slice(8),localStorage.getItem(k)])])
+ api.customMaterial.onLinkProgress=()=>()=>{}
  api.onReencodeProgress=()=>()=>{}
  api.onTelegramEvent=()=>()=>{}
  api.courseDiskUsage.onUpdate=fn=>{
   const timer=setInterval(()=>api.courseDiskUsage.list().then(v=>v?.usage?.forEach(fn)).catch(()=>{}),15000)
   return ()=>clearInterval(timer)
  }
+ const style=document.createElement('style')
+ style.textContent='webview::before{display:block;padding:24px;color:#211634;background:#f1edff;content:"Esta função precisa da janela nativa do Electron. Nenhuma captura é realizada no navegador."}'
+ document.head.append(style)
  window.electron=Object.freeze(api)
- // These two routes require native desktop components. Keep the rest of Next.js intact.
- const limited=p=>['/dashboard/downloaders','/dashboard/extraction'].includes(p)
- if(!limited(location.pathname)){
-  document.addEventListener('click',e=>{
-   const a=e.target.closest?.('a')
-   if(!a||a.origin!==location.origin||!limited(a.pathname)||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
-   e.preventDefault();e.stopPropagation();location.assign(a.pathname)
-  },true)
-  window.navigation?.addEventListener('currententrychange',()=>{
-   if(limited(location.pathname))location.reload()
-  })
- }else{
-  document.addEventListener('DOMContentLoaded',async()=>{
-   const status=document.querySelector('#status')
-   try{
-    if(!(await api.checkAuth()).authenticated){location.replace('/login');return}
-    if(location.pathname.endsWith('/extraction')){
-     status.textContent='Esta função precisa da janela nativa do Electron. Use o Katomart instalado no computador. A página local não captura dados de navegação.'
-     return
-    }
-    const button=document.querySelector('#refresh')
-    button.hidden=false
-    const refresh=async()=>{
-     button.disabled=true
-     try{
-      const data=await api.localDownloadSummary()
-      status.textContent=(data.count?'Tarefas recentes (até 50) · '+data.count:'Nenhuma tarefa recente.')+' '+(data.active?'Tarefa ativa'+(data.total?' · '+data.processed+' de '+data.total:''):'Nenhuma tarefa ativa.')
-     }catch{status.textContent='O Katomart não retornou o resumo. Verifique o acesso e tente novamente.'}
-     finally{button.disabled=false}
-    }
-    button.onclick=refresh
-    await refresh()
-   }catch{status.textContent='Não foi possível confirmar o acesso ao Katomart.'}
-  })
- }
+
 }
 
 module.exports=async function start(contents,origin){
+ const ops=require('./operations.cjs')
+ const events=require('./events.cjs')
+ ops.register(rules,id)
+ const dispatch=ops.dispatcher(call)
  const available=await contents.executeJavaScript(`${JSON.stringify([...rules.keys()])}.filter(n=>typeof n.split('.').reduce((v,k)=>v?.[k],window.electron)==='function')`)
  if(!available.includes('login')||!available.includes('getAppVersion'))throw Error('Preload ausente')
  available.push('localFolders')
  rules.set('localFolders',noArgs)
- available.push('localDownloadSummary')
- rules.set('localDownloadSummary',noArgs)
+ available.push('localProgress')
+ rules.set('localProgress',a=>a.length===1&&(a[0]===null||Number.isSafeInteger(a[0])&&a[0]>=0))
+ async function progress(cursor,reset=false){
+  const frame=contents.mainFrame
+  if(new URL(frame.url).origin!==origin)throw Error()
+  return frame.executeJavaScript('('+events.collect.toString()+')('+JSON.stringify(cursor)+','+reset+')')
+ }
  const clips=new Map()
  const lessons=new Map()
  async function unlocked(id){
   return id && (await call('invoke',['db:getLessonGateStatus',id]))?.locked===false
  }
- const script='<script>('+client.toString()+')('+JSON.stringify(available)+')</script>'
+ const listenFn=events.listen.toString()
+ const script='<script>('+client.toString()+')('+JSON.stringify(available)+','+listenFn+')</script>'
  // Execute only named operations in the original, local renderer. Never accept scripts or IPC channels.
  async function call(name,args){
   const frame=contents.mainFrame
@@ -249,7 +237,7 @@ module.exports=async function start(contents,origin){
    if(req.method==='POST' && req.url==='/kt-call'){
     if(req.headers.origin!==publicOrigin || !match(req.headers['x-kt-key']))return reply(403)
     let chunks=[],size=0
-    for await (const part of req){size+=part.length;if(size>32768)return reply(413);chunks.push(part)}
+    for await (const part of req){size+=part.length;if(size>2*1024*1024)return reply(413);chunks.push(part)}
     let payload
     try{payload=JSON.parse(Buffer.concat(chunks))}catch{return reply(400)}
     if(!Array.isArray(payload)||payload.length!==2)return reply(400)
@@ -258,19 +246,16 @@ module.exports=async function start(contents,origin){
     let value
     if(name==='getLesson' && !await unlocked(args[0]))return reply(409)
     if(name==='getMediaUrl' && !await unlocked(lessons.get(args[0])))return reply(409)
-    if(name==='localDownloadSummary'){
-     const jobs=await call('downloader.listJobs',[50])
-     const active=await call('downloader.getActiveJob',[])
-     if(!Array.isArray(jobs)||active?.success===false)throw Error()
-     const count=n=>Number.isSafeInteger(n)&&n>=0?n:0
-     value={count:jobs.length,active:!!active?.jobId,processed:count(active?.snapshot?.processed),total:count(active?.snapshot?.total)}
+    if(name==='localProgress'){
+     if(!(await call('checkAuth',[])).authenticated)return reply(401)
+     value=await progress(args[0])
     }else if(name==='localFolders'){
      if(!(await call('checkAuth',[])).authenticated)return reply(401)
      value=fs.readdirSync('/cursos',{withFileTypes:true}).filter(d=>d.isDirectory())
        .map(d=>'/cursos/'+d.name).filter(p=>rules.get('selectCourseFolder')([p]))
     }else if(name==='selectCourseFolder')value=await choose(call,args[0])
-    else value=await call(name,args)
-    if(['login','loginAnonymous','logout'].includes(name)){clips.clear();lessons.clear()}
+    else value=await dispatch(name,args)
+    if(['login','loginAnonymous','logout'].includes(name)){clips.clear();lessons.clear();await progress(null,true).catch(()=>{})}
     if(name==='getLesson' && value?.content_type==='video' && typeof value.content_data==='string')
       lessons.set(value.content_data,args[0])
     if(name==='getMediaUrl'){
@@ -302,15 +287,6 @@ module.exports=async function start(contents,origin){
    if(req.method!=='GET')return reply(405)
    if(req.url==='/kt-pair')return reply(200,lab?pair.replace('kt-original-local-app-1','kt-lab'):pair,'text/html')
    const url=new URL(req.url,origin)
-   if(url.origin===origin&&!req.headers.rsc&&['/dashboard/downloaders','/dashboard/extraction'].includes(url.pathname)){
-    const downloads=url.pathname.endsWith('/downloaders')
-    const title=downloads?'Downloaders':'Navegação de Extração'
-    return reply(200,`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Katomart local</title>${script}
-     <style>body{background:#111116;color:#eeeef4;font:17px/1.6 system-ui;max-width:38rem;margin:8vh auto;padding:24px}a{color:#ceb3ff}button{padding:12px 18px;font:inherit;background:#6930b5;color:white;border:0;border-radius:10px;cursor:pointer}small{color:#c5b9da}</style></head>
-     <body><a href="/dashboard">← Voltar ao painel</a><h1>${title}</h1><small>ADAPTADOR LOCAL · ${downloads?'SOMENTE CONSULTA':'RECURSO DO DESKTOP'}</small>
-     <p id="status" role="status">Consultando o Katomart…</p><button id="refresh" hidden>Atualizar resumo</button>
-     ${downloads?'<p>Para iniciar, agendar ou gerenciar downloads, use o aplicativo desktop. Este resumo é exclusivo do perfil do Docker.</p>':''}</body></html>`,'text/html')
-   }
    if(url.origin!==origin||!/^\/(?:login|dashboard(?:\/[\w-]+)*|_next\/static\/[\w./%-]+|[\w./-]+\.(?:ico|png|jpg|webp|svg|woff2))?$/.test(url.pathname))return reply(404)
    const headers={}
    for(const h of ['rsc','next-router-state-tree','next-router-prefetch','next-router-segment-prefetch','next-url'])

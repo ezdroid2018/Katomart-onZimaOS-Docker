@@ -9,6 +9,9 @@
 !/katomart-local/README.md
 !/katomart-local/adapter.cjs
 !/katomart-local/server.cjs
+!/katomart-local/operations.cjs
+!/katomart-local/operations.test.cjs
+!/katomart-local/events.cjs
 !/katomart-local/teste.cjs
 !/katomart-local/pack.py
 !/katomart-local/Dockerfile

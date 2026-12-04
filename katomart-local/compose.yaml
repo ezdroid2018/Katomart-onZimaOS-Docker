@@ -6,6 +6,8 @@ services:
       dockerfile: katomart-local/Dockerfile
     platform: linux/amd64
     init: true
+    environment:
+      KT_MEDIA_HOSTS: ${KT_MEDIA_HOSTS:-interactive-examples.mdn.mozilla.net}
     shm_size: 512m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

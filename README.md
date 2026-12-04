@@ -5,11 +5,12 @@ Adaptador experimental e independente para abrir a interface do Katomart 16.8.0 
 ## Início rápido
 
 1. Obtenha sua cópia autorizada do [Katomart](https://katomaro.com/store/katomart) e coloque `Katomart-16.8.0-linux-x86_64.AppImage` na raiz do clone. A construção exige a versão e o SHA-256 definidos no Dockerfile.
-2. Com Docker e Compose disponíveis, execute na raiz do clone
+2. Com Docker e Compose disponíveis, entre na pasta do adaptador
 
 ```sh
-docker compose -f katomart-local/compose.yaml up -d --build
-docker compose -f katomart-local/compose.yaml logs --tail 15
+cd katomart-local
+docker compose up -d --build
+docker compose logs --tail 15
 ```
 
 3. Aguarde `KT local ready`. Abra [o pareamento local](http://127.0.0.1:16440/kt-pair) e siga as instruções da página. Mantenha o código privado.
@@ -17,12 +18,27 @@ docker compose -f katomart-local/compose.yaml logs --tail 15
 ## O que está disponível
 
 - Login pelo aplicativo original, painel, importação de MP4 da pasta montada em leitura, reprodução e progresso.
-- Downloaders oferece somente um resumo das tarefas. A Navegação de Extração e o início de downloads continuam restritos ao desktop.
+- A tela original Downloaders consulta o catálogo e executa downloads de mídia pública em origens permitidas. O teste verifica o SHA-256 de um MP4 baixado pelo motor do aplicativo.
+- O adaptador encaminha comandos de estudo, tarefas, agendamentos e login direto de plataformas. Os motores autenticados ainda exigem validação por plataforma. A Navegação de Extração depende do Electron desktop.
 - O curso Estudo de luz contém uma animação sintética de 30 segundos. O pacote do Katomart, os dados do usuário e a biblioteca pessoal ficam fora do Git.
 
 **Uso local apenas.** A sandbox do Chromium está desativada no contêiner. Todos os navegadores pareados compartilham o perfil. Não exponha a porta nem distribua a imagem construída. A licença e as validações do Katomart continuam sob responsabilidade do aplicativo original.
 
 Consulte o [guia de instalação, atualização e limites](katomart-local/README.md).
+
+## Cobertura verificada na versão Linux 16.8.0
+
+| Área | Evidência local | Ainda sem validação |
+| --- | --- | --- |
+| Acesso | Pareamento, visitante e saída no Chrome. O usuário confirmou o login pessoal em uma revisão anterior. | Login pessoal nesta revisão e MFA |
+| Downloaders | Catálogo com 182 fontes e uma tarefa de Mídia extra concluída pelo botão da página original. SHA-256 do arquivo verificado. | Cada motor autenticado, agendamentos, histórico, pausa e cancelamento |
+| Meus Cursos | Seleção de pasta, importação, reprodução de MP4 e posição gravada após avançar | Áudio, legendas e outros formatos |
+| Editor de cursos | Criação de curso, módulo e aula. Alteração do título da aula. | Anexos, conversão e reorganização de arquivos |
+| Estudo | Criação de deck, cartão, banco de questões, tarefa, mapa e caderno. Leitura do cartão salvo. | Demais operações, simulados completos e sincronização |
+| Navegação de Extração | A rota original abre e informa a dependência da janela nativa | Navegação embutida e captura indisponíveis |
+| Demais módulos | Sem teste funcional completo | IA, colaboração, nuvem, backups, servidor de mídia, configurações e operações nativas |
+
+O teste usa um perfil descartável. Não modifica o perfil da porta 16440. Abrir uma rota ou listar uma plataforma não comprova a execução dos seus comandos. Chamadas opcionais sem integração podem retornar HTTP 400.
 
 ## Teste isolado
 
@@ -38,6 +54,7 @@ Após a mensagem `KT local ready`, execute
 
 ```powershell
 node katomart-local/teste.cjs
+node --test katomart-local/operations.test.cjs
 docker stop kt-lab
 ```
 
