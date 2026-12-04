@@ -1,0 +1,20 @@
+# Publicar somente arquivos explicitamente incluídos abaixo.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/zimaos-poc/
+!/zimaos-poc/appimage_offset.py
+!/katomart-local/
+!/katomart-local/README.md
+!/katomart-local/adapter.cjs
+!/katomart-local/server.cjs
+!/katomart-local/teste.cjs
+!/katomart-local/pack.py
+!/katomart-local/Dockerfile
+!/katomart-local/Dockerfile.dockerignore
+!/katomart-local/compose.yaml
+!/katomart-local/cursos/
+!/katomart-local/cursos/Estudo de luz/
+!/katomart-local/cursos/Estudo de luz/1. Paisagens/
+!/katomart-local/cursos/Estudo de luz/1. Paisagens/1. Amanhecer.mp4
