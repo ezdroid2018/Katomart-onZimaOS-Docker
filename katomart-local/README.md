@@ -68,9 +68,17 @@ O AppImage fornece os quatro binários em /opt/kato/deps. A construção verific
 
 O único caminho opcional aceito para o último campo é `/run/secrets/kt_youtube`, quando um arquivo privado já foi disponibilizado ao contêiner pelo operador. O projeto não fornece esse arquivo, não exporta cookies do navegador e não permite enviar o conteúdo pela página. A autenticação por esse meio não foi testada. Mantenha segredos fora do projeto, da imagem e do Git. A presença de rclone não configura uma conta de nuvem.
 
-Para cursos, o catálogo, a árvore, a fila e os limites do plano vêm do Katomart. O adaptador aceita usuário e senha somente se o motor declarar esses campos. A autenticação, o armazenamento da conta e as políticas da plataforma continuam a cargo do Katomart. Não há importação de sessões. A leitura do catálogo não comprova o acesso aos cursos. Não foram testados login, download de curso privado, pausa ou agendamento com contas reais.
+O adaptador mostra os campos declarados por cada motor, incluindo tokens e cookies quando previstos. Use apenas suas próprias credenciais autorizadas. O aplicativo valida o plano e a autenticação. O teste verificou os campos da Kiwify sem enviar credenciais.
+
+Para exportar metadados da aba com a extensão opcional KT Rede, abra chrome://extensions ou edge://extensions, ative o modo de desenvolvedor, clique em Carregar sem compactação e selecione a pasta kt-rede na raiz. Na página desejada abra F12, selecione KT Rede e recarregue a página. Filtre as requisições e escolha Baixar HAR ou Baixar JSON. O teste da extensão usa dados fictícios. Ela não envia dados ao Docker, não inclui cabeçalhos, cookies, parâmetros ou corpos e não substitui a captura nativa. Revise os caminhos antes de compartilhar.
 
 Na Navegação de Extração, informe um endereço HTTPS e pressione Enter. A prévia é isolada e os sites podem recusá-la. O botão Abrir em outra aba oferece navegação normal. A página não recebe o conteúdo da sessão, nem captura requisições. O login em outra aba não autentica o motor. Para isso é necessário um retorno de autorização suportado pelo provedor e pelo Katomart. Nuvem, IA, backups e seletores de arquivos adicionais ainda não têm compatibilidade completa. Não use como única cópia de dados.
+
+### Requisições no painel original
+
+Em Navegação de Extração, carregue o HAR ou JSON do KT Rede, ou conecte a extensão para receber novos eventos. Para conectar, recarregue o Katomart após instalar a extensão. Na aba do site, abra F12 → KT Rede → Conectar ao painel local. Cole o código no Katomart e clique em Conectar KT Rede. Mantenha as ferramentas abertas e recarregue o site. Use HAR ou JSON no painel para salvar. Desconecte ao terminar. A conexão acompanha a aba inclusive ao mudar de site e ignora o filtro da extensão.
+
+Os dados ficam em memória no navegador. Limite de 5000 registros e 16 MiB por arquivo. A captura profunda e o gerenciamento da sessão de cookies da janela Electron continuam indisponíveis. O teste de transporte usa Chromium com a extensão real e um evento de rede sintético. Execute `node ../kt-rede/transport.test.cjs` com Playwright e Chromium instalados.
 
 ## Atualização local
 

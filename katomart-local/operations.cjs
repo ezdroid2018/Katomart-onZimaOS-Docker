@@ -32,7 +32,6 @@ for(const k of words('createNotebookPage deleteNotebookPage getNotebookPages reo
 for(const k of words('getCardDistribution getGlobalWorkloadForecast getHourlyBreakdown getLeechList getRetentionTrend getStudySpeed getStudyStreak getTrueRetention getWorkloadForecast'))channels.add('analytics:'+k)
 channels.add('stream:cache-stats')
 channels.add('stream:ram-info')
-const accountFields=new Set(['username','email','password'])
 const hosts=new Set((process.env.KT_MEDIA_HOSTS||'interactive-examples.mdn.mozilla.net,mdn.github.io,www.w3schools.com,www.youtube.com,youtube.com,youtu.be').split(',').map(h=>h.trim().toLowerCase()))
 const tools=Object.freeze({ffmpeg_path:'/opt/kato/deps/ffmpeg',ytdlp_path:'/opt/kato/deps/yt-dlp',
  rclone_path:'/opt/kato/deps/rclone',js_runtime_path:'/usr/local/bin/deno',download_path:target})
@@ -117,8 +116,9 @@ function register(rules,id){
   return a.length===1&&v&&Object.keys(v).every(k=>['id','label','platformSlug','username','secret'].includes(k))&&
     (v.id==null||id(v.id))&&id(v.platformSlug)&&typeof v.label==='string'&&v.label.length<=160&&
     (v.username==null||typeof v.username==='string'&&v.username.length<=320)&&v.secret&&
-    Object.entries(v.secret).every(([k,s])=>accountFields.has(k)&&typeof s==='string'&&s.length<=4096)&&
-    !!v.secret.password&&!!(v.secret.username||v.secret.email)
+    typeof v.secret==='object'&&!Array.isArray(v.secret)&&Object.keys(v.secret).length>0&&
+    Object.entries(v.secret).every(([k,s])=>!['__proto__','prototype','constructor'].includes(k)&&
+      typeof s==='string'&&s.length<=65536&&!s.includes('\0'))
  })
  bind('listJobs',a=>a.length<=1&&(a[0]==null||Number.isInteger(a[0])&&a[0]>0&&a[0]<=100))
  bind('pauseJob resumeJob cancelJob retryFailed extraCancel runScheduleNow deleteSchedule',a=>a.length===1&&id(a[0]))
@@ -182,8 +182,7 @@ function dispatcher(call){
    if(course&&courseId(course))cache.get(scope(...a))?.set(courseId(course),course)
   }
   if(m==='listAccounts'&&Array.isArray(r))return r.map(({id,label,platformSlug,platform_slug,username})=>({id,label,platformSlug,platform_slug,username}))
-  if(m==='listSources'&&Array.isArray(r))return r.map(s=>({...s,authFields:(s.authFields||[]).filter(f=>accountFields.has(f.name)),
-    authInstructions:'O Docker aceita login direto pelo motor quando a plataforma o permite. A autenticação por janela externa não está integrada.'}))
+  if(m==='saveAccount')return r?.success?{success:true,id:r.id}:{success:false,error:'O Katomart recusou os dados. Confira os campos e o plano.'}
   if(m==='getConfig'||m==='getExtraConfig'){
    for(const k of ['effective','global','overrides'])if(r?.[k]){
     const native=r[k]

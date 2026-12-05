@@ -62,6 +62,7 @@ rules.set('courseDiskUsage.refresh',a=>noArgs(a)||oneId(a))
 rules.set('getLessonPrescriptions',oneId)
 rules.set('registerLessonCompletion',oneId)
 rules.set('invoke',([channel,...a])=>{
+ if(['rclone:list-remotes','telegram:status','ai:quota:status'].includes(channel))return noArgs(a)
  if(['db:getTags','db:getTodayProgress','db:getCategoriesWithSubcategories'].includes(channel))return noArgs(a)
  if(channel==='db:getDailyTrackingHistory')return a.length===1 && Number.isInteger(a[0]) && a[0]>0 && a[0]<=366
  if(channel==='db:addLessonStudyTime')return a.length===1&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<=86400
@@ -125,7 +126,7 @@ function client(names,listen){
    if(response.status===403){sessionStorage.removeItem('kt-code');location.replace('/kt-pair')}
    if(!response.ok&&name.startsWith('downloader.')&&/Start|startJob|save|^downloader.set/.test(name)){
     const detail=name==='downloader.extraStart'?'Use mídia pública HTTPS em um domínio autorizado em KT_MEDIA_HOSTS, sem cabeçalhos, e mantenha a pasta padrão.':
-     name==='downloader.saveAccount'?'O adaptador aceita apenas usuário e senha nos motores que oferecem esse método.':'Confira as opções e o acesso no aplicativo.'
+     name==='downloader.saveAccount'?'Confira os campos aceitos pelo motor selecionado.':'Confira as opções e o acesso no aplicativo.'
     return {success:false,error:'O adaptador recusou a operação ('+response.status+'). '+detail}
    }
    if(!response.ok)throw Error('Integração local indisponível para '+name+' ('+response.status+').')
@@ -182,6 +183,7 @@ function client(names,listen){
   const timer=setInterval(()=>api.courseDiskUsage.list().then(v=>v?.usage?.forEach(fn)).catch(()=>{}),15000)
   return ()=>clearInterval(timer)
  }
+ api.extraction={}
  window.electron=Object.freeze(api)
 
 }

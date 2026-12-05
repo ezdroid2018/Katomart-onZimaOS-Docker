@@ -2,6 +2,15 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {register,dispatcher}=require('./operations.cjs')
 const rules=new Map([['invoke',()=>false]])
+test('campos definidos pelo motor, sem devolver segredos',async()=>{
+ const authFields=[{name:'token'},{name:'cookie'}]
+ const dispatch=dispatcher(async name=>name==='downloader.listSources'?[{slug:'teste',authFields}]:{success:true,id:'1',secret:'fictício'})
+ const args=[{platformSlug:'teste',label:'teste',secret:{token:'fictício'}}]
+ assert(rules.get('downloader.saveAccount')(args))
+ assert.deepEqual(await dispatch('downloader.saveAccount',args),{success:true,id:'1'})
+ args[0].secret.outro='fictício'
+ assert.equal((await dispatch('downloader.saveAccount',args)).success,false)
+})
 test('YouTube aceita um único identificador sem parâmetros adicionais',()=>{
  const {publicMedia}=require('./operations.cjs')
  assert(publicMedia('https://www.youtube.com/watch?v=abcdefghijk'))

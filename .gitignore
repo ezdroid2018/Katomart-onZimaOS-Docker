@@ -3,6 +3,15 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/kt-rede/
+!/kt-rede/manifest.json
+!/kt-rede/devtools.html
+!/kt-rede/devtools.js
+!/kt-rede/panel.html
+!/kt-rede/panel.js
+!/kt-rede/test.cjs
+!/kt-rede/receiver.js
+!/kt-rede/transport.test.cjs
 !/zimaos-poc/
 !/zimaos-poc/appimage_offset.py
 !/katomart-local/

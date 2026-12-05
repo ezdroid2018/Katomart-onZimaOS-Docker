@@ -10,7 +10,12 @@ async function run(){
  let guest=false
  try{
  p.on('pageerror',e=>console.log('page error',e.message.slice(0,100)))
- p.on('response',r=>{if(r.status()>=400)console.log(r.status(),new URL(r.url()).pathname)})
+ p.on('response',r=>{
+  if(r.status()<400)return
+  const path=new URL(r.url()).pathname
+  const [name,args]=path==='/kt-call'?r.request().postDataJSON():[]
+  console.log(r.status(),path,name,name==='invoke'?[args[0],...args.slice(1).map(v=>v===null?'null':typeof v)]:'')
+ })
  const post=(name,token,site=origin)=>p.request.post(origin+'/kt-call',{data:[name,[]],headers:{Origin:site,'X-KT-Key':token}})
  assert.equal((await post('getAppVersion','-')).status(),403)
  assert.equal((await post('getAppVersion',key,'http://example.org')).status(),403)
@@ -52,6 +57,9 @@ async function run(){
   const count=await p.evaluate(async()=> (await window.electron.downloader.listSources()).length)
   assert(count>0)
   console.log('catalog',count)
+  const fields=await p.evaluate(async()=>(await window.electron.downloader.listSources()).find(s=>s.slug==='kiwify').authFields.map(f=>f.name))
+  assert(fields.some(k=>/token/i.test(k))&&fields.some(k=>/refresh/i.test(k)))
+  console.log('Kiwify fields',fields)
   const missing=await p.evaluate(()=>['listSources','getConfig','setConfig','listAccounts','saveAccount',
     'listCourses','fetchTree','startJob','pauseJob','resumeJob','cancelJob','saveSchedule','extraStart']
     .filter(n=>typeof window.electron.downloader[n]!=='function'))
@@ -95,6 +103,17 @@ async function run(){
   await other.getByText('Destino de teste').waitFor()
   assert.equal(await other.evaluate(()=>window.opener),null)
   await other.close()
+  const fixture={startedDateTime:new Date().toISOString(),request:{method:'GET',url:'https://example.org/kt-fixture?private=omit'},response:{status:200}}
+  await p.locator('webview input[type=file]').setInputFiles({name:'sample.har',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({log:{entries:[fixture]}}))})
+  await p.getByText(/kt-fixture/).first().waitFor()
+  for(const kind of ['HAR','JSON']){
+   const [d]=await Promise.all([p.waitForEvent('download'),p.getByText(kind,{exact:true}).first().click()])
+   let bytes=require('node:fs').readFileSync(await d.path())
+   if(d.suggestedFilename().endsWith('.gz'))bytes=require('node:zlib').gunzipSync(bytes)
+   const data=JSON.parse(bytes)
+   assert.equal((data.log?.entries??data)[0].request.url,'https://example.org/kt-fixture')
+  }
+  console.log('Original request panel and HAR/JSON downloads OK')
   console.log('web preview and isolated tab OK')
   await click('Meus Cursos')
   await click('Importar meu primeiro curso')
