@@ -1,5 +1,5 @@
 """Add a bootstrap to the build copy only. Preserve every original JS/JSC module."""
-import hashlib, json, struct, shutil
+import hashlib, json, os, re, struct, shutil
 from pathlib import Path
 
 path = Path("/app/resources/app.asar")
@@ -13,7 +13,11 @@ with path.open("rb") as src, temp.open("xb") as out:
     old = files["package.json"]
     src.seek(start + int(old["offset"]))
     meta = json.loads(src.read(old["size"]))
-    assert meta["main"] == "dist-electron/main.js" and meta["version"] == "16.8.0"
+    version = os.environ["KT_VERSION"]
+    if (not re.fullmatch(r"\d+\.\d+\.\d+", version) or meta["name"] != "katomart"
+            or meta["main"] != "dist-electron/main.js" or meta["version"] != version
+            or "kt-local.cjs" in files or not {"main.js", "preload.js"} <= files["dist-electron"]["files"].keys()):
+        raise ValueError("Distribuição incompatível com o adaptador")
     meta["main"] = "kt-local.cjs"
     extra = {
         "package.json": json.dumps(meta).encode(),

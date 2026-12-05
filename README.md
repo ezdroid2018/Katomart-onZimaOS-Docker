@@ -19,7 +19,7 @@ docker compose logs --tail 15
 
 - Login pelo aplicativo original, painel, importação de MP4 da pasta montada em leitura, reprodução e progresso.
 - A tela original Downloaders consulta o catálogo e executa downloads de mídia pública em origens permitidas. O teste verifica o SHA-256 de um MP4 baixado pelo motor do aplicativo.
-- O adaptador encaminha comandos de estudo, tarefas, agendamentos e login direto de plataformas. Os motores autenticados ainda exigem validação por plataforma. A Navegação de Extração depende do Electron desktop.
+- O adaptador encaminha comandos de estudo, tarefas, agendamentos e login direto de plataformas. Os motores autenticados ainda exigem validação por plataforma. A navegação permite prévia HTTPS e abertura em outra aba. A captura e a autenticação por janela externa continuam sem integração.
 - O curso Estudo de luz contém uma animação sintética de 30 segundos. O pacote do Katomart, os dados do usuário e a biblioteca pessoal ficam fora do Git.
 
 **Uso local apenas.** A sandbox do Chromium está desativada no contêiner. Todos os navegadores pareados compartilham o perfil. Não exponha a porta nem distribua a imagem construída. A licença e as validações do Katomart continuam sob responsabilidade do aplicativo original.
@@ -31,11 +31,11 @@ Consulte o [guia de instalação, atualização e limites](katomart-local/README
 | Área | Evidência local | Ainda sem validação |
 | --- | --- | --- |
 | Acesso | Pareamento, visitante e saída no Chrome. O usuário confirmou o login pessoal em uma revisão anterior. | Login pessoal nesta revisão e MFA |
-| Downloaders | Catálogo com 182 fontes e uma tarefa de Mídia extra concluída pelo botão da página original. SHA-256 do arquivo verificado. | Cada motor autenticado, agendamentos, histórico, pausa e cancelamento |
+| Downloaders | Consulta de configuração em 182 fontes, salvamento global e MP4 de três origens com SHA-256 conferido | YouTube, cada motor autenticado, agendamentos, histórico, pausa e cancelamento |
 | Meus Cursos | Seleção de pasta, importação, reprodução de MP4 e posição gravada após avançar | Áudio, legendas e outros formatos |
 | Editor de cursos | Criação de curso, módulo e aula. Alteração do título da aula. | Anexos, conversão e reorganização de arquivos |
 | Estudo | Criação de deck, cartão, banco de questões, tarefa, mapa e caderno. Leitura do cartão salvo. | Demais operações, simulados completos e sincronização |
-| Navegação de Extração | A rota original abre e informa a dependência da janela nativa | Navegação embutida e captura indisponíveis |
+| Navegação de Extração | Prévia e aba isolada com página de teste | Captura e login vinculado à janela externa indisponíveis |
 | Demais módulos | Sem teste funcional completo | IA, colaboração, nuvem, backups, servidor de mídia, configurações e operações nativas |
 
 O teste usa um perfil descartável. Não modifica o perfil da porta 16440. Abrir uma rota ou listar uma plataforma não comprova a execução dos seus comandos. Chamadas opcionais sem integração podem retornar HTTP 400.

@@ -1,13 +1,18 @@
 name: kt-original-local
 services:
   app:
+    image: ${KT_IMAGE:-${COMPOSE_PROJECT_NAME}-app:latest}
+    pull_policy: never
     build:
       context: ..
       dockerfile: katomart-local/Dockerfile
+      args:
+        KT_VERSION: ${KT_VERSION:-16.8.0}
+        KT_SHA256: ${KT_SHA256:-0a792dbd36f6ee4b13ad2fc2bbe621879d57111c282b1613c2551998533e528a}
     platform: linux/amd64
     init: true
     environment:
-      KT_MEDIA_HOSTS: ${KT_MEDIA_HOSTS:-interactive-examples.mdn.mozilla.net}
+      KT_MEDIA_HOSTS: ${KT_MEDIA_HOSTS:-interactive-examples.mdn.mozilla.net,mdn.github.io,www.w3schools.com,www.youtube.com,youtube.com,youtu.be}
     shm_size: 512m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -17,3 +22,4 @@ services:
       - ./cursos:/cursos:ro
 volumes:
   perfil:
+    name: ${KT_PROFILE:-${COMPOSE_PROJECT_NAME}_perfil}

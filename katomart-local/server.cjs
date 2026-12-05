@@ -182,9 +182,6 @@ function client(names,listen){
   const timer=setInterval(()=>api.courseDiskUsage.list().then(v=>v?.usage?.forEach(fn)).catch(()=>{}),15000)
   return ()=>clearInterval(timer)
  }
- const style=document.createElement('style')
- style.textContent='webview::before{display:block;padding:24px;color:#211634;background:#f1edff;content:"Esta função precisa da janela nativa do Electron. Nenhuma captura é realizada no navegador."}'
- document.head.append(style)
  window.electron=Object.freeze(api)
 
 }
@@ -211,7 +208,8 @@ module.exports=async function start(contents,origin){
   return id && (await call('invoke',['db:getLessonGateStatus',id]))?.locked===false
  }
  const listenFn=events.listen.toString()
- const script='<script>('+client.toString()+')('+JSON.stringify(available)+','+listenFn+')</script>'
+ const navigation=require('./navigation.cjs')
+ const script='<script>('+client.toString()+')('+JSON.stringify(available)+','+listenFn+');('+navigation.toString()+')()</script>'
  // Execute only named operations in the original, local renderer. Never accept scripts or IPC channels.
  async function call(name,args){
   const frame=contents.mainFrame
@@ -266,7 +264,10 @@ module.exports=async function start(contents,origin){
       clips.set(route,{url:u,path:args[0]})
       value=publicOrigin+route
     }
-    return reply(200,JSON.stringify(value??null,(field,v)=>/password|token|secret|cookie|api.?key|authorization|sessionId/i.test(field)?undefined:v),'application/json')
+    return reply(200,JSON.stringify(value??null,(field,v)=>{
+     if(field==='youtube_cookies_path'&&v==='/run/secrets/kt_youtube')return v
+     return /password|token|secret|cookie|api.?key|authorization|sessionId/i.test(field)?undefined:v
+    }),'application/json')
    }
    if(['GET','HEAD'].includes(req.method)&&clips.has(req.url)){
     const clip=clips.get(req.url)

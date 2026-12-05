@@ -20,7 +20,9 @@ async function run(){
  await p.locator('input').fill(key)
  await p.getByRole('button',{name:'Conectar'}).click()
  await p.waitForURL('**/login*')
- console.log('version',await p.evaluate(()=>window.electron.getAppVersion()))
+ const version=await p.evaluate(()=>window.electron.getAppVersion())
+ console.log('version',version)
+ assert.equal(version,process.env.KT_EXPECT_VERSION||'16.8.0')
  const button=p.getByText(/usar sem conta|use without|continue without/i).first()
  await button.waitFor({timeout:12000})
  const result=p.waitForResponse(r=>r.url().endsWith('/kt-call')&&r.request().postDataJSON()?.[0]==='loginAnonymous')
@@ -50,20 +52,50 @@ async function run(){
   const count=await p.evaluate(async()=> (await window.electron.downloader.listSources()).length)
   assert(count>0)
   console.log('catalog',count)
+  const missing=await p.evaluate(()=>['listSources','getConfig','setConfig','listAccounts','saveAccount',
+    'listCourses','fetchTree','startJob','pauseJob','resumeJob','cancelJob','saveSchedule','extraStart']
+    .filter(n=>typeof window.electron.downloader[n]!=='function'))
+  assert.deepEqual(missing,[])
+  await click('Config')
+  await p.waitForFunction(()=>['/opt/kato/deps/ffmpeg','/opt/kato/deps/yt-dlp','/opt/kato/deps/rclone','/usr/local/bin/deno']
+   .every(path=>Array.from(document.querySelectorAll('input')).some(el=>el.value===path)))
+  const save=p.waitForResponse(r=>r.url().endsWith('/kt-call')&&r.request().postDataJSON()[0]==='downloader.setConfig')
+  await click('Salvar padrão global')
+  assert.equal((await (await save).json()).success,true)
+  console.log('Config OK')
   await click('Mídia extra')
   await p.waitForFunction(()=>[...document.querySelectorAll('input')].some(x=>x.value==='/home/kato/Downloads'))
-  await p.locator('textarea').first().fill('https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4')
+  await p.locator('textarea').first().fill(['https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+   'https://www.w3schools.com/html/mov_bbb.mp4',
+   'https://mdn.github.io/learning-area/html/multimedia-and-embedding/video-and-audio-content/rabbit320.mp4'].join('\n'))
   await p.evaluate(()=>{window.electron.downloader.onExtraProgress((_,e)=>{if(e.kind==='done')window.ktDone=e.status})})
   await click('Baixar mídia')
   await p.waitForFunction(()=>window.ktDone,null,{timeout:90000})
   assert.equal(await p.evaluate(()=>window.ktDone),'completed')
   const hash=execFileSync('docker',['exec','kt-lab','sha256sum','/home/kato/Downloads/flower.mp4'],{encoding:'utf8'}).split(' ')[0]
   assert.equal(hash,'0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451')
+  for(const [file,expected] of [
+    ['mov_bbb.mp4','3bb938fb70049e3e45f533b37ccae995ae96516e04c2f35b0c1142e47b2a39c1'],
+    ['rabbit320.mp4','d0502ba7824940e90424847cd6094c858bab778703e382a0fbb71db533e4ad30']
+  ]){
+   const actual=execFileSync('docker',['exec','kt-lab','sha256sum','/home/kato/Downloads/'+file],{encoding:'utf8'}).split(' ')[0]
+   assert.equal(actual,expected)
+  }
   console.log('native download and hash OK')
   await click('Navegação de Extração')
   await p.locator('webview').waitFor({state:'attached'})
-  assert.match(await p.locator('webview').evaluate(x=>getComputedStyle(x,'::before').content),/janela nativa/)
-  console.log('extraction notice OK')
+  await p.context().route('https://example.org/**',r=>r.fulfill({contentType:'text/html',body:'<h1>Destino de teste</h1>'}))
+  const address=p.locator('input:visible').first()
+  await address.fill('https://example.org/')
+  await address.press('Enter')
+  await p.frameLocator('webview iframe').getByText('Destino de teste').waitFor()
+  const popup=p.waitForEvent('popup')
+  await click('Abrir example.org em outra aba')
+  const other=await popup
+  await other.getByText('Destino de teste').waitFor()
+  assert.equal(await other.evaluate(()=>window.opener),null)
+  await other.close()
+  console.log('web preview and isolated tab OK')
   await click('Meus Cursos')
   await click('Importar meu primeiro curso')
   await click('Escolher Pasta')

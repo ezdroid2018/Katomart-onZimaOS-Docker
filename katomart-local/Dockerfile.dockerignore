@@ -1,8 +1,9 @@
 **
-!Katomart-16.8.0-linux-x86_64.AppImage
+!Katomart-*-linux-x86_64.AppImage
 !zimaos-poc/appimage_offset.py
 !katomart-local/pack.py
 !katomart-local/adapter.cjs
 !katomart-local/server.cjs
 !katomart-local/operations.cjs
 !katomart-local/events.cjs
+!katomart-local/navigation.cjs

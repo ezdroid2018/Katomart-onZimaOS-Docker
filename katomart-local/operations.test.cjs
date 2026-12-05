@@ -2,7 +2,25 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {register,dispatcher}=require('./operations.cjs')
 const rules=new Map([['invoke',()=>false]])
+test('YouTube aceita um único identificador sem parâmetros adicionais',()=>{
+ const {publicMedia}=require('./operations.cjs')
+ assert(publicMedia('https://www.youtube.com/watch?v=abcdefghijk'))
+ assert(publicMedia('https://youtu.be/abcdefghijk'))
+ assert(!publicMedia('https://www.youtube.com/watch?v=abcdefghijk&list=123'))
+ assert(!publicMedia('https://www.youtube.com.example.org/watch?v=abcdefghijk'))
+})
 register(rules,v=>typeof v==='string'&&/^[\w-]+$/.test(v))
+test('configuração aceita apenas binários fixos e não envia campos vazios não integrados',async()=>{
+ const {tools}=require('./operations.cjs')
+ const valid=rules.get('downloader.setConfig')
+ const patch={...tools,youtube_cookies_path:'',proxy_address:''}
+ assert(valid([null,patch]))
+ for(const [k,v] of Object.entries({js_runtime_path:'/bin/sh',youtube_cookies_path:'/etc/passwd',ffmpeg_args:'-i teste',download_path:'/tmp'})){
+  assert(!valid([null,{[k]:v}]))
+ }
+ const dispatch=dispatcher(async(_,args)=>args[1])
+ assert.deepEqual(await dispatch('downloader.setConfig',[null,patch]),{...tools,youtube_cookies_path:''})
+})
 test('não há acesso genérico a IPC ou arquivos',()=>{
  assert(!rules.get('invoke')(['fs:readFile','/etc/passwd']))
  assert(!rules.get('invoke')(['db:createNotebook',{path:'/tmp'}]))

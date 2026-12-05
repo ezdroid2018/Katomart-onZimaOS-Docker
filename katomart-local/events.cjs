@@ -17,7 +17,12 @@ function collect(cursor,reset){
      if(typeof v==='boolean'||Number.isFinite(v)||typeof v==='string'&&/^[a-z0-9_.:-]{1,100}$/i.test(v))record[key]=v
     }
     if(name==='onImportProgress')record.message='Importando curso'
-    if(value.kind==='done') record.message=value.status==='failed'?'O motor informou falha no download.':'Tarefa encerrada pelo Katomart.'
+    if(value.kind==='done')record.message=({
+     completed:'Download concluído pelo Katomart.',
+     partial:'Download parcial. Um ou mais arquivos não foram concluídos.',
+     failed:'O motor do Katomart informou falha no download.',
+     cancelled:'Download cancelado.'
+    })[value.status]||'Tarefa encerrada. Confira os arquivos no destino.'
     q.items.push([++q.last,name,record])
     if(q.items.length>300)q.items.shift()
    })

@@ -33,15 +33,46 @@ for(const k of words('getCardDistribution getGlobalWorkloadForecast getHourlyBre
 channels.add('stream:cache-stats')
 channels.add('stream:ram-info')
 const accountFields=new Set(['username','email','password'])
-const hosts=new Set((process.env.KT_MEDIA_HOSTS||'interactive-examples.mdn.mozilla.net').split(',').map(h=>h.trim().toLowerCase()))
+const hosts=new Set((process.env.KT_MEDIA_HOSTS||'interactive-examples.mdn.mozilla.net,mdn.github.io,www.w3schools.com,www.youtube.com,youtube.com,youtu.be').split(',').map(h=>h.trim().toLowerCase()))
+const tools=Object.freeze({ffmpeg_path:'/opt/kato/deps/ffmpeg',ytdlp_path:'/opt/kato/deps/yt-dlp',
+ rclone_path:'/opt/kato/deps/rclone',js_runtime_path:'/usr/local/bin/deno',download_path:target})
+const youtubeFile='/run/secrets/kt_youtube'
+function cookieFileAvailable(){
+ try{
+  fs.accessSync(youtubeFile,fs.constants.R_OK)
+  return fs.realpathSync(youtubeFile)===youtubeFile&&fs.statSync(youtubeFile).isFile()
+ }catch{return false}
+}
 const configKeys=new Set(words('video_quality keep_audio_only write_thumbnail download_subtitles download_all_subtitles subtitle_language hardcode_subtitles skip_existing_files max_parallel_downloads timeout_seconds download_retry_attempts download_retry_delay_seconds'))
 const config=x=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.entries(x).every(([k,v])=>configKeys.has(k)&&
  (typeof v==='boolean'||Number.isFinite(v)&&v>=0&&v<=5000||typeof v==='string'&&/^[\w .,-]{0,64}$/.test(v)))
+// The desktop form includes blank fields for hidden settings. Do not erase those settings.
+function configPatch(input){
+ if(!input||typeof input!=='object'||Array.isArray(input))return null
+ const out={}
+ for(const [k,v] of Object.entries(input)){
+  if(Object.hasOwn(tools,k)){
+   if(v!==null&&v!==''&&v!==tools[k])return null
+   out[k]=v
+  }else if(k==='youtube_cookies_path'){
+   if(v!==null&&v!==''&&!(v===youtubeFile&&cookieFileAvailable()))return null
+   out[k]=v
+  }else if(configKeys.has(k)){
+   if(v!==null&&!config({[k]:v}))return null
+   out[k]=v
+  }else if(v!==''&&v!==null)return null
+ }
+ return out
+}
 function publicMedia(value){
  try{
   const u=new URL(value)
-  return typeof value==='string'&&u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&!u.hash&&!u.search&&
-    hosts.has(u.hostname)&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname)&&/\.(mp4|webm|mp3|m4a|ogg)$/i.test(u.pathname)
+  if(typeof value!=='string'||u.protocol!=='https:'||u.port||u.username||u.password||u.hash||
+     !hosts.has(u.hostname)||!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname))return false
+  if(['youtube.com','www.youtube.com'].includes(u.hostname))
+   return u.pathname==='/watch'&&/^\?v=[a-zA-Z0-9_-]{11}$/.test(u.search)
+  if(u.hostname==='youtu.be')return !u.search&&/^\/[a-zA-Z0-9_-]{11}$/.test(u.pathname)
+  return !u.search&&/\.(mp4|webm|mp3|m4a|ogg)$/i.test(u.pathname)
  }catch{return false}
 }
 function register(rules,id){
@@ -94,7 +125,7 @@ function register(rules,id){
  bind('skipLesson',a=>a.length===2&&a.every(id))
  bind('setScheduleEnabled',a=>a.length===2&&id(a[0])&&typeof a[1]==='boolean')
  bind('setExtraConfig',a=>a.length===1&&config(a[0]))
- bind('setConfig',a=>a.length===2&&(a[0]==null||id(a[0]))&&config(a[1]))
+ bind('setConfig',a=>a.length===2&&(a[0]==null||id(a[0]))&&configPatch(a[1])!==null)
  bind('extraStart',a=>{
   const x=a[0]
   return a.length===1&&x&&Object.keys(x).every(k=>['origin','destDir','fields','urls','config'].includes(k))&&
@@ -119,6 +150,11 @@ function dispatcher(call){
  return async(name,a)=>{
   if(['login','loginAnonymous','logout'].includes(name))cache.clear()
   const m=name.replace(/^downloader\./,'')
+  if(m==='setConfig'){
+   const patch=configPatch(a[1])
+   if(!patch)throw Error('Configuração não permitida')
+   a[1]=patch
+  }
   if(['listCourses','fetchTree','startJob'].includes(m)&&a[3])
    return {success:false,error:'O login em janela externa requer o desktop. Desative a opção de emular navegador para conectar pelo motor nativo.'}
   if(m==='saveAccount'){
@@ -150,11 +186,15 @@ function dispatcher(call){
     authInstructions:'O Docker aceita login direto pelo motor quando a plataforma o permite. A autenticação por janela externa não está integrada.'}))
   if(m==='getConfig'||m==='getExtraConfig'){
    for(const k of ['effective','global','overrides'])if(r?.[k]){
-    r[k]=Object.fromEntries(Object.entries(r[k]).filter(([key])=>configKeys.has(key)))
-    if(k!=='overrides')r[k].download_path=target
+    const native=r[k]
+    r[k]=Object.fromEntries(Object.entries(native).filter(([key])=>configKeys.has(key)))
+    for(const [field,path] of Object.entries(tools)){
+     if(k!=='overrides'||native[field]===path)r[k][field]=path
+    }
+    if(native.youtube_cookies_path===youtubeFile&&cookieFileAvailable())r[k].youtube_cookies_path=youtubeFile
    }
   }
   return r
  }
 }
-module.exports={register,dispatcher,publicMedia}
+module.exports={register,dispatcher,publicMedia,tools}

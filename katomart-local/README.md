@@ -52,13 +52,33 @@ services:
           create_host_path: false
 ```
 
-Para mídia avulsa, a variável `KT_MEDIA_HOSTS` aceita nomes exatos de servidores HTTPS confiáveis, separados por vírgula. O padrão autoriza apenas o exemplo MDN. São aceitos MP4, WebM, MP3, M4A e OGG públicos, sem parâmetros, credenciais ou cabeçalhos adicionais. A lista valida o endereço inicial. O motor nativo gerencia redirecionamentos. Use apenas servidores e arquivos em que confia.
+Para mídia avulsa, a variável `KT_MEDIA_HOSTS` aceita nomes exatos de servidores HTTPS confiáveis, separados por vírgula. O padrão inclui interactive-examples.mdn.mozilla.net, mdn.github.io, www.w3schools.com, youtube.com, www.youtube.com e youtu.be. São aceitos MP4, WebM, MP3, M4A e OGG públicos sem parâmetros, credenciais ou cabeçalhos adicionais. Para YouTube, use um vídeo individual com apenas o identificador em /watch?v= ou no link curto. O teste automático verifica o formato do link, sem baixar do YouTube. A lista valida o endereço inicial. O motor nativo gerencia redirecionamentos. Use apenas conteúdo que você tenha autorização para baixar.
+
+## Downloaders → Config
+
+O AppImage fornece os quatro binários em /opt/kato/deps. A construção verifica se executam. O Docker acrescenta [Deno](https://github.com/yt-dlp/yt-dlp/wiki/EJS), fixado por versão e digest. O PATH do contêiner permite detecção automática. A tela também oferece os caminhos explícitos abaixo. Clique em Salvar padrão global para enviá-los ao Katomart. O adaptador rejeita outros executáveis.
+
+| Opção | Caminho |
+| --- | --- |
+| FFmpeg | `/opt/kato/deps/ffmpeg` com ffprobe na mesma pasta |
+| yt-dlp | `/opt/kato/deps/yt-dlp` |
+| rclone | `/opt/kato/deps/rclone` |
+| Runtime JavaScript | `/usr/local/bin/deno` |
+| Cookies do YouTube | Vazio por padrão |
+
+O único caminho opcional aceito para o último campo é `/run/secrets/kt_youtube`, quando um arquivo privado já foi disponibilizado ao contêiner pelo operador. O projeto não fornece esse arquivo, não exporta cookies do navegador e não permite enviar o conteúdo pela página. A autenticação por esse meio não foi testada. Mantenha segredos fora do projeto, da imagem e do Git. A presença de rclone não configura uma conta de nuvem.
 
 Para cursos, o catálogo, a árvore, a fila e os limites do plano vêm do Katomart. O adaptador aceita usuário e senha somente se o motor declarar esses campos. A autenticação, o armazenamento da conta e as políticas da plataforma continuam a cargo do Katomart. Não há importação de sessões. A leitura do catálogo não comprova o acesso aos cursos. Não foram testados login, download de curso privado, pausa ou agendamento com contas reais.
 
-A Navegação de Extração depende de um componente nativo ausente na página comum. Janelas externas, serviços de nuvem, IA, backups e seletores de arquivos adicionais ainda não têm compatibilidade completa. Não use como única cópia de dados.
+Na Navegação de Extração, informe um endereço HTTPS e pressione Enter. A prévia é isolada e os sites podem recusá-la. O botão Abrir em outra aba oferece navegação normal. A página não recebe o conteúdo da sessão, nem captura requisições. O login em outra aba não autentica o motor. Para isso é necessário um retorno de autorização suportado pelo provedor e pelo Katomart. Nuvem, IA, backups e seletores de arquivos adicionais ainda não têm compatibilidade completa. Não use como única cópia de dados.
 
 ## Atualização local
+
+O diagnóstico offline em `probe-auth.cjs` verificou a distribuição 16.8.0. DIO exporta `codeFromRedirect` e reconheceu um código fictício. NetAcad não exporta esse auxiliar. Ambas as classes oferecem `loginWithBrowser`. Não foi identificado no preload um método de conclusão de login externo. O teste do parser não comprova autenticação, validação do retorno nem vínculo com uma conta.
+
+Para uma nova versão Linux, obtenha o AppImage x86-64 autorizado e confirme seu SHA-256 com o fornecedor. Coloque o arquivo na raiz. Com Python 3.11+, Node.js, Playwright, Chrome e Docker disponíveis, execute nesta pasta `python candidato.py VERSAO SHA256` substituindo os dois valores. O teste usa a porta 16441 e um perfil descartável. Ele não substitui a instalação ativa. Falhas de rede nos exemplos públicos também podem interromper o teste.
+
+Para promover uma versão aprovada, registre a tag da imagem e o nome do volume atuais. Interrompa as tarefas, pare o aplicativo e faça backup privado do perfil e dos downloads. No arquivo local .env configure KT_IMAGE com a tag de candidato impressa, KT_PROFILE com um novo nome de volume e KT_VERSION e KT_SHA256 com os valores testados. Execute `docker compose up -d --no-build`. O novo perfil começa vazio. Preserve o volume anterior para reversão. Para voltar, restaure as variáveis anteriores e execute novamente com --no-build. A reversão não desfaz alterações em pastas compartilhadas. Nunca use down -v.
 
 Para aplicar as mudanças, quando puder interromper a sessão, execute `docker compose up -d --build` nesta pasta. O perfil em volume é preservado. O código de pareamento muda e o aplicativo pode pedir login de novo. Reabra /kt-pair. Evite `down -v`, que apaga o perfil.
 
