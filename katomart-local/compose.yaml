@@ -7,8 +7,8 @@ services:
       context: ..
       dockerfile: katomart-local/Dockerfile
       args:
-        KT_VERSION: ${KT_VERSION:-16.8.0}
-        KT_SHA256: ${KT_SHA256:-0a792dbd36f6ee4b13ad2fc2bbe621879d57111c282b1613c2551998533e528a}
+        KT_VERSION: ${KT_VERSION:-16.10.0}
+        KT_SHA256: ${KT_SHA256:-298ad44662a6136134df86ed0acd89a876788cccb29cc84ec1ceec166ed33be9}
     platform: linux/amd64
     init: true
     environment:
@@ -19,7 +19,10 @@ services:
     ports: ["127.0.0.1:16440:8080"]
     volumes:
       - perfil:/home/kato
+      - chave:/kt-key
       - ./cursos:/cursos:ro
 volumes:
+  chave:
+    name: ${KT_PROFILE:-${COMPOSE_PROJECT_NAME}_perfil}_key
   perfil:
     name: ${KT_PROFILE:-${COMPOSE_PROJECT_NAME}_perfil}

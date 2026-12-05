@@ -1,4 +1,4 @@
-# Katomart local · adaptação experimental 16.8.0
+# Katomart local · adaptação experimental 16.10.0
 
 O Chrome exibe o HTML e o JavaScript da distribuição Linux. O Electron executa dentro do Docker em uma tela virtual Xvfb. Nenhum pixel, teclado ou mouse é transmitido. Não há VNC, Xpra, Selkies nem porta de depuração. Este projeto é uma adaptação local, sem suporte oficial.
 
@@ -73,6 +73,20 @@ Para cursos, o catálogo, a árvore, a fila e os limites do plano vêm do Katoma
 Na Navegação de Extração, informe um endereço HTTPS e pressione Enter. A prévia é isolada e os sites podem recusá-la. O botão Abrir em outra aba oferece navegação normal. A página não recebe o conteúdo da sessão, nem captura requisições. O login em outra aba não autentica o motor. Para isso é necessário um retorno de autorização suportado pelo provedor e pelo Katomart. Nuvem, IA, backups e seletores de arquivos adicionais ainda não têm compatibilidade completa. Não use como única cópia de dados.
 
 ## Atualização local
+
+### Método recomendado para cada novo AppImage
+
+Confirme a origem e o hash com o fornecedor. Salve o arquivo Linux x86-64 na raiz com o nome Katomart-VERSAO-linux-x86_64.AppImage. Dentro desta pasta execute `python candidato.py VERSAO SHA256`. Em seguida, com a instalação atual em execução e nenhuma tarefa ativa, execute `python ativar.py TAG` usando a tag exata impressa pelo teste. O segundo comando requer Docker e Python 3.11+. Para testar em outro computador, transfira a imagem aprovada de forma privada com docker save/load.
+
+O ativador reserva a imagem antiga, para o contêiner e duplica o perfil e a chave em volumes novos. Exige espaço para ambas as versões. Atualiza o arquivo privado .env, verifica a página e reinicia o aplicativo para verificar a persistência da criptografia. O código de pareamento muda. Em caso de falha tenta reativar a instalação anterior. Para reversão manual, copie o arquivo .rollback-IDENTIFICADOR.env indicado para .env e execute `docker compose up -d --no-build --force-recreate`. Uma versão bloqueada pelo fornecedor pode continuar sem acesso mesmo após a reversão.
+
+### Chaveiro sem monitor
+
+Na versão 16.10.0 o Electron avisa que os métodos síncronos de safeStorage serão removidos. Ao atualizar o Electron, valide a migração para a API assíncrona com o valor cifrado da versão anterior.
+
+libsecret-1-0 e gnome-keyring ficam na imagem Debian. O daemon de segredos e o Electron compartilham uma sessão D-Bus privada. A senha aleatória do chaveiro fica no volume de chave, separado do perfil. O adaptador exige gnome_libsecret e verifica um valor cifrado persistente antes de aceitar conexões. Salve os dois volumes juntos em backup protegido. Quem administra o Docker pode acessar ambos. A primeira migração pode exigir novo login. Não use down -v. Não é preciso instalar pacotes no host. O Dockerfile e o AppImage deste projeto exigem amd64.
+
+### Notas e alternativa manual
 
 O diagnóstico offline em `probe-auth.cjs` verificou a distribuição 16.8.0. DIO exporta `codeFromRedirect` e reconheceu um código fictício. NetAcad não exporta esse auxiliar. Ambas as classes oferecem `loginWithBrowser`. Não foi identificado no preload um método de conclusão de login externo. O teste do parser não comprova autenticação, validação do retorno nem vínculo com uma conta.
 

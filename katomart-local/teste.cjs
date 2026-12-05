@@ -22,7 +22,7 @@ async function run(){
  await p.waitForURL('**/login*')
  const version=await p.evaluate(()=>window.electron.getAppVersion())
  console.log('version',version)
- assert.equal(version,process.env.KT_EXPECT_VERSION||'16.8.0')
+ assert.equal(version,process.env.KT_EXPECT_VERSION||'16.10.0')
  const button=p.getByText(/usar sem conta|use without|continue without/i).first()
  await button.waitFor({timeout:12000})
  const result=p.waitForResponse(r=>r.url().endsWith('/kt-call')&&r.request().postDataJSON()?.[0]==='loginAnonymous')

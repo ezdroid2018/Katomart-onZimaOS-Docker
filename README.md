@@ -1,10 +1,10 @@
 # Katomart on ZimaOS Docker
 
-Adaptador experimental e independente para abrir a interface do Katomart 16.8.0 no navegador. O Electron roda em Docker Linux x86-64, sem transmissão de tela. Testado no Docker Desktop do Windows. **A execução no ZimaOS ainda não foi validada.**
+Adaptador experimental e independente para abrir a interface do Katomart 16.10.0 no navegador. O Electron roda em Docker Linux x86-64, sem transmissão de tela. Testado no Docker Desktop do Windows. **A execução no ZimaOS ainda não foi validada.**
 
 ## Início rápido
 
-1. Obtenha sua cópia autorizada do [Katomart](https://katomaro.com/store/katomart) e coloque `Katomart-16.8.0-linux-x86_64.AppImage` na raiz do clone. A construção exige a versão e o SHA-256 definidos no Dockerfile.
+1. Obtenha sua cópia autorizada do [Katomart](https://katomaro.com/store/katomart) e coloque `Katomart-16.10.0-linux-x86_64.AppImage` na raiz do clone. A construção exige a versão e o SHA-256 definidos no Dockerfile.
 2. Com Docker e Compose disponíveis, entre na pasta do adaptador
 
 ```sh
@@ -26,12 +26,12 @@ docker compose logs --tail 15
 
 Consulte o [guia de instalação, atualização e limites](katomart-local/README.md).
 
-## Cobertura verificada na versão Linux 16.8.0
+## Cobertura verificada na versão Linux 16.10.0
 
 | Área | Evidência local | Ainda sem validação |
 | --- | --- | --- |
 | Acesso | Pareamento, visitante e saída no Chrome. O usuário confirmou o login pessoal em uma revisão anterior. | Login pessoal nesta revisão e MFA |
-| Downloaders | Consulta de configuração em 182 fontes, salvamento global e MP4 de três origens com SHA-256 conferido | YouTube, cada motor autenticado, agendamentos, histórico, pausa e cancelamento |
+| Downloaders | Catálogo de 187 fontes, salvamento global e MP4 de três origens com SHA-256 conferido | YouTube, cada motor autenticado, agendamentos, histórico, pausa e cancelamento |
 | Meus Cursos | Seleção de pasta, importação, reprodução de MP4 e posição gravada após avançar | Áudio, legendas e outros formatos |
 | Editor de cursos | Criação de curso, módulo e aula. Alteração do título da aula. | Anexos, conversão e reorganização de arquivos |
 | Estudo | Criação de deck, cartão, banco de questões, tarefa, mapa e caderno. Leitura do cartão salvo. | Demais operações, simulados completos e sincronização |

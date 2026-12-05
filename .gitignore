@@ -13,9 +13,11 @@
 !/katomart-local/operations.test.cjs
 !/katomart-local/events.cjs
 !/katomart-local/navigation.cjs
+!/katomart-local/start.sh
 !/katomart-local/teste.cjs
 !/katomart-local/pack.py
 !/katomart-local/candidato.py
+!/katomart-local/ativar.py
 !/katomart-local/probe-auth.cjs
 !/katomart-local/Dockerfile
 !/katomart-local/Dockerfile.dockerignore
